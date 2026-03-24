@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocabulary Vault</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #080c10; color: #e2e8f0; font-family: Georgia, serif; min-height: 100vh; padding-bottom: 40px; }
+
+  /* ── NAV TABS ── */
+  .nav-tabs { display: flex; justify-content: center; gap: 0; background: #0a0f18; border-bottom: 1px solid #1e293b; }
+  .nav-tab {
+    flex: 1; max-width: 180px; padding: 13px 10px; text-align: center;
+    font-size: 13px; color: #64748b; cursor: pointer; border: none;
+    background: transparent; font-family: Georgia, serif;
+    border-bottom: 2px solid transparent; transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-tab.active { color: #a5b4fc; border-bottom-color: #6366f1; background: #0f172a; }
+
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+    border-bottom: 1px solid #1e293b;
+    padding: 20px 16px 16px;
+    text-align: center;
+    position: relative;
+  }
+  .lang-switcher { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; }
+  .lang-btn {
+    padding: 5px 14px; border-radius: 20px; border: 1px solid #1e293b;
+    background: transparent; color: #64748b; font-size: 12px; cursor: pointer;
+    font-family: Georgia, serif; transition: all 0.2s; -webkit-tap-highlight-color: transparent;
+  }
+  .lang-btn.active { background: #1e1b4b; border-color: #6366f1; color: #a5b4fc; }
+  header .subtitle { font-size: 10px; letter-spacing: 4px; color: #94a3b8; text-transform: uppercase; margin-bottom: 6px; }
+  header h1 { font-size: clamp(20px, 6vw, 34px); font-weight: normal; color: #f1f5f9; letter-spacing: -1px; }
+  .stats { display: flex; justify-content: center; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .stat-badge { font-size: 10px; padding: 3px 9px; border-radius: 20px; }
+  .saved-toast { position: absolute; top: 12px; right: 14px; font-size: 11px; color: #4ade80; opacity: 0; transition: opacity 0.3s; }
+  .saved-toast.show { opacity: 1; }
+
+  .container { max-width: 720px; margin: 0 auto; padding: 20px 14px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 14px; padding: 20px; margin-bottom: 24px; }
+  .card-label { font-size: 11px; letter-spacing: 2px; color: #64748b; text-transform: uppercase; margin-bottom: 14px; }
+  input[type="text"] {
+    width: 100%; background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+    padding: 12px 14px; color: #f1f5f9; font-size: 16px; font-family: Georgia, serif;
+    outline: none; margin-bottom: 10px; -webkit-appearance: none;
+  }
+  input[type="text"]::placeholder { color: #475569; }
+  input[type="text"]:focus { border-color: #4f46e5; }
+  .field-label { font-size: 11px; color: #64748b; margin-bottom: 6px; letter-spacing: 1px; text-transform: uppercase; }
+  .type-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .type-chip {
+    padding: 6px 12px; border-radius: 20px; border: 1px solid #334155;
+    background: transparent; color: #64748b; font-size: 12px; cursor: pointer;
+    font-family: Georgia, serif; transition: all 0.18s; -webkit-tap-highlight-color: transparent;
+  }
+  .type-chip.selected { border-color: var(--tc); background: var(--tb); color: var(--tc); }
+  .custom-type-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .custom-type-row input { margin-bottom: 0; flex: 1; }
+  .custom-type-row button {
+    background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+    color: #94a3b8; font-size: 13px; padding: 0 14px; cursor: pointer;
+    white-space: nowrap; font-family: Georgia, serif;
+  }
+  .section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .section-btn {
+    padding: 10px 10px; border-radius: 10px; border: 1px solid; background: transparent;
+    font-size: 12px; cursor: pointer; text-align: left; font-family: Georgia, serif;
+    transition: all 0.2s; -webkit-tap-highlight-color: transparent;
+  }
+  .add-btn {
+    width: 100%; background: linear-gradient(135deg, #3b82f6, #6366f1); border: none;
+    border-radius: 10px; padding: 14px; color: white; font-size: 15px;
+    cursor: pointer; font-family: Georgia, serif; -webkit-tap-highlight-color: transparent;
+  }
+  .filter-area { margin-bottom: 16px; }
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .filter-label { font-size: 10px; color: #475569; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 5px; }
+  .filter-btn {
+    padding: 5px 12px; border-radius: 20px; border: 1px solid #1e293b;
+    background: transparent; color: #64748b; font-size: 11px; cursor: pointer;
+    font-family: Georgia, serif; transition: all 0.18s; -webkit-tap-highlight-color: transparent;
+  }
+  .filter-btn.active-sec { border-color: #60a5fa; background: #0c1a2e; color: #60a5fa; }
+  .filter-btn.active-type { border-color: #a78bfa; background: #1e1b4b; color: #a78bfa; }
+  .count-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .count-pill { font-size: 11px; padding: 4px 11px; border-radius: 10px; border: 1px solid; display: flex; align-items: center; gap: 5px; }
+  .count-pill .num { font-size: 15px; font-weight: bold; }
+  .word-card {
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 10px; border-left: 4px solid; transition: border-color 0.2s;
+  }
+  .word-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .word-number { font-size: 13px; color: #475569; min-width: 28px; padding-top: 2px; flex-shrink: 0; font-style: italic; }
+  .word-name { font-size: 17px; color: #f1f5f9; font-weight: bold; }
+  .badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+  .word-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; border: 1px solid; display: inline-block; }
+  .type-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; background: #1e1b4b; border: 1px solid #3730a3; color: #a5b4fc; display: inline-block; }
+  .word-meaning { margin-top: 5px; color: #94a3b8; font-size: 13px; }
+  .word-date { margin-top: 5px; color: #475569; font-size: 11px; }
+  .word-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .icon-btn { background: transparent; border: 1px solid #334155; border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer; -webkit-tap-highlight-color: transparent; color: #94a3b8; }
+  .icon-btn.delete { color: #ef4444; }
+  .move-panel { margin-top: 12px; padding-top: 12px; border-top: 1px solid #1e293b; display: none; }
+  .move-panel.open { display: block; }
+  .move-label { font-size: 11px; color: #64748b; margin-bottom: 8px; }
+  .move-options { display: flex; gap: 6px; flex-wrap: wrap; }
+  .move-btn { padding: 5px 11px; border-radius: 8px; border: 1px solid; font-size: 12px; cursor: pointer; font-family: Georgia, serif; -webkit-tap-highlight-color: transparent; }
+  .empty { text-align: center; color: #334155; padding: 50px 0; font-size: 15px; line-height: 2; }
+  .footer { margin-top: 32px; text-align: center; font-size: 12px; color: #334155; line-height: 2; }
+  .divider { border: none; border-top: 1px solid #1e293b; margin: 12px 0; }
+
+  /* ── FLASHCARD STYLES ── */
+  .fc-setup { max-width: 480px; margin: 0 auto; }
+  .fc-setup-title { text-align: center; font-size: 20px; color: #f1f5f9; margin-bottom: 6px; }
+  .fc-setup-sub { text-align: center; font-size: 13px; color: #64748b; margin-bottom: 24px; }
+  .fc-section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .fc-sec-btn {
+    padding: 14px 12px; border-radius: 12px; border: 1px solid; background: transparent;
+    font-size: 13px; cursor: pointer; text-align: center; font-family: Georgia, serif;
+    transition: all 0.2s; -webkit-tap-highlight-color: transparent; line-height: 1.5;
+  }
+  .fc-sec-btn span { display: block; font-size: 11px; margin-top: 3px; opacity: 0.7; }
+  .fc-all-btn {
+    width: 100%; padding: 13px; border-radius: 12px; border: 1px solid #334155;
+    background: transparent; color: #94a3b8; font-size: 13px; cursor: pointer;
+    font-family: Georgia, serif; margin-bottom: 10px; transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fc-all-btn.selected { border-color: #6366f1; background: #1e1b4b; color: #a5b4fc; }
+  .fc-start-btn {
+    width: 100%; padding: 15px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white;
+    font-size: 16px; cursor: pointer; font-family: Georgia, serif; margin-top: 8px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fc-start-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Flashcard itself */
+  #fcArena { display: none; }
+  .fc-progress-bar { height: 3px; background: #1e293b; border-radius: 3px; margin-bottom: 20px; overflow: hidden; }
+  .fc-progress-fill { height: 100%; background: linear-gradient(90deg, #6366f1, #8b5cf6); border-radius: 3px; transition: width 0.4s ease; }
+  .fc-counter { text-align: center; font-size: 12px; color: #475569; margin-bottom: 18px; letter-spacing: 1px; }
+
+  .flashcard {
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 20px;
+    padding: 40px 28px; text-align: center; cursor: pointer;
+    min-height: 220px; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; gap: 16px;
+    transition: transform 0.15s, box-shadow 0.15s;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+    position: relative; overflow: hidden;
+  }
+  .flashcard:active { transform: scale(0.98); }
+  .fc-tap-hint { font-size: 11px; color: #334155; margin-top: 8px; letter-spacing: 1px; }
+
+  .fc-word { font-size: clamp(24px, 7vw, 38px); color: #f1f5f9; font-weight: bold; line-height: 1.2; }
+  .fc-type-tag { font-size: 11px; padding: 3px 10px; border-radius: 20px; background: #1e1b4b; border: 1px solid #3730a3; color: #a5b4fc; }
+
+  .fc-meaning-wrap { width: 100%; }
+  .fc-meaning-blur { filter: blur(8px); transition: filter 0.3s; pointer-events: none; }
+  .fc-meaning-blur.revealed { filter: blur(0); }
+  .fc-meaning-text { font-size: 18px; color: #94a3b8; margin-top: 4px; }
+  .fc-reveal-hint { font-size: 12px; color: #334155; margin-top: 10px; }
+
+  .fc-actions {
+    display: flex; gap: 12px; margin-top: 20px;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .fc-actions.show { opacity: 1; pointer-events: all; }
+  .fc-btn {
+    flex: 1; padding: 15px 10px; border-radius: 14px; border: none;
+    font-size: 15px; cursor: pointer; font-family: Georgia, serif;
+    font-weight: bold; -webkit-tap-highlight-color: transparent; transition: transform 0.1s;
+  }
+  .fc-btn:active { transform: scale(0.96); }
+  .fc-btn-know { background: linear-gradient(135deg, #166534, #15803d); color: #86efac; border: 1px solid #166534; }
+  .fc-btn-forget { background: linear-gradient(135deg, #7f1d1d, #991b1b); color: #fca5a5; border: 1px solid #7f1d1d; }
+
+  .fc-done {
+    text-align: center; padding: 40px 20px; display: none;
+  }
+  .fc-done-emoji { font-size: 56px; margin-bottom: 16px; }
+  .fc-done-title { font-size: 22px; color: #f1f5f9; margin-bottom: 8px; }
+  .fc-done-sub { font-size: 14px; color: #64748b; margin-bottom: 6px; line-height: 1.7; }
+  .fc-done-stats { display: flex; justify-content: center; gap: 16px; margin: 20px 0; flex-wrap: wrap; }
+  .fc-done-stat { padding: 10px 18px; border-radius: 12px; font-size: 14px; }
+  .fc-done-know { background: #052e16; border: 1px solid #166534; color: #86efac; }
+  .fc-done-forgot { background: #2d0b0b; border: 1px solid #991b1b; color: #fca5a5; }
+  .fc-restart-btn {
+    padding: 13px 28px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white;
+    font-size: 15px; cursor: pointer; font-family: Georgia, serif; margin-top: 8px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fc-back-btn {
+    padding: 11px 22px; border-radius: 12px; border: 1px solid #334155;
+    background: transparent; color: #94a3b8; font-size: 14px; cursor: pointer;
+    font-family: Georgia, serif; margin-top: 10px; display: block; margin-left: auto; margin-right: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="lang-switcher">
+    <button class="lang-btn" onclick="setLang('en')">🇬🇧 English</button>
+    <button class="lang-btn" onclick="setLang('ru')">🇷🇺 Русский</button>
+    <button class="lang-btn" onclick="setLang('tk')">🇹🇲 Türkmen</button>
+  </div>
+  <div class="subtitle" id="hSubtitle"></div>
+  <h1 id="hTitle"></h1>
+  <div class="stats" id="stats"></div>
+  <div class="saved-toast" id="savedToast"></div>
+</header>
+
+<!-- Nav -->
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="showPage('words')" id="navWords">📚 Words</button>
+  <button class="nav-tab" onclick="showPage('flashcards')" id="navFlash">🃏 Flashcards</button>
+</div>
+
+<div class="container">
+
+  <!-- ══ WORDS PAGE ══ -->
+  <div class="page active" id="pageWords">
+    <div class="card">
+      <div class="card-label" id="addLabel"></div>
+      <div class="field-label" id="lWord"></div>
+      <input type="text" id="wordInput" />
+      <div class="field-label" id="lMeaning"></div>
+      <input type="text" id="meaningInput" />
+      <hr class="divider">
+      <div class="field-label" id="lWordType"></div>
+      <div class="type-row" id="typeChips"></div>
+      <div class="custom-type-row">
+        <input type="text" id="customTypeInput" />
+        <button onclick="addCustomType()" id="customTypeBtn"></button>
+      </div>
+      <hr class="divider">
+      <div class="field-label" id="lSection"></div>
+      <div class="section-grid" id="sectionPicker"></div>
+      <button class="add-btn" onclick="addWord()" id="addBtn"></button>
+    </div>
+
+    <div class="filter-area">
+      <div class="filter-label" id="lFilterSection"></div>
+      <div class="filter-row" id="sectionTabs"></div>
+      <div class="filter-label" id="lFilterType" style="margin-top:8px"></div>
+      <div class="filter-row" id="typeTabs"></div>
+    </div>
+
+    <div class="count-bar" id="countBar"></div>
+    <div id="wordList"></div>
+    <div class="footer" id="footer"></div>
+  </div>
+
+  <!-- ══ FLASHCARDS PAGE ══ -->
+  <div class="page" id="pageFlash">
+
+    <!-- Setup screen -->
+    <div id="fcSetup" class="fc-setup">
+      <div class="fc-setup-title" id="fcTitle"></div>
+      <div class="fc-setup-sub" id="fcSub"></div>
+
+      <button class="fc-all-btn" id="fcAllBtn" onclick="toggleFcSection('all')"></button>
+      <div class="fc-section-grid" id="fcSectionGrid"></div>
+      <button class="fc-start-btn" onclick="startFlashcards()" id="fcStartBtn" disabled></button>
+    </div>
+
+    <!-- Card arena -->
+    <div id="fcArena">
+      <div class="fc-progress-bar"><div class="fc-progress-fill" id="fcProgressFill"></div></div>
+      <div class="fc-counter" id="fcCounter"></div>
+
+      <div class="flashcard" id="flashcard" onclick="revealCard()">
+        <div class="fc-word" id="fcWord"></div>
+        <div class="fc-type-tag" id="fcTypeTag" style="display:none"></div>
+        <div class="fc-meaning-wrap">
+          <div class="fc-meaning-blur" id="fcMeaningBlur">
+            <div class="fc-meaning-text" id="fcMeaningText"></div>
+          </div>
+        </div>
+        <div class="fc-tap-hint" id="fcTapHint"></div>
+      </div>
+
+      <div class="fc-actions" id="fcActions">
+        <button class="fc-btn fc-btn-forget" onclick="fcAnswer(false)" id="fcBtnForget"></button>
+        <button class="fc-btn fc-btn-know" onclick="fcAnswer(true)" id="fcBtnKnow"></button>
+      </div>
+
+      <button class="fc-back-btn" onclick="fcQuit()" id="fcQuitBtn"></button>
+    </div>
+
+    <!-- Done screen -->
+    <div class="fc-done" id="fcDone">
+      <div class="fc-done-emoji" id="fcDoneEmoji"></div>
+      <div class="fc-done-title" id="fcDoneTitle"></div>
+      <div class="fc-done-sub" id="fcDoneSub"></div>
+      <div class="fc-done-stats" id="fcDoneStats"></div>
+      <button class="fc-restart-btn" onclick="fcRestart()" id="fcRestartBtn"></button>
+      <button class="fc-back-btn" onclick="fcBackToSetup()" id="fcBackBtn"></button>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+/* ════════════════════════════════════════
+   DATA & CONSTANTS
+════════════════════════════════════════ */
+const SECTIONS = [
+  { id: "new",      emoji: "🌱", color: "#4ade80", bg: "#052e16", border: "#166534" },
+  { id: "learning", emoji: "📖", color: "#60a5fa", bg: "#0c1a2e", border: "#1e40af" },
+  { id: "forgot",   emoji: "🌫️", color: "#f87171", bg: "#2d0b0b", border: "#991b1b" },
+  { id: "mastered", emoji: "⭐", color: "#fbbf24", bg: "#1c1507", border: "#92400e" },
+];
+
+const BASE_TYPES = {
+  en: ["Noun","Verb","Adjective","Adverb","Pronoun","Preposition","Conjunction","Phrase"],
+  ru: ["Существительное","Глагол","Прилагательное","Наречие","Местоимение","Предлог","Союз","Фраза"],
+  tk: ["At","Işlik","Sypatlandyryjy","Hal","Çalyşma","Baglanyşyk","Baglanyşdyryjy","Söz düzümi"],
+};
+
+const TYPE_COLORS = [
+  {c:"#a5b4fc",b:"#1e1b4b",bd:"#3730a3"},{c:"#86efac",b:"#052e16",bd:"#166534"},
+  {c:"#fda4af",b:"#2d0b0b",bd:"#9f1239"},{c:"#fcd34d",b:"#1c1507",bd:"#92400e"},
+  {c:"#67e8f9",b:"#0c1a2e",bd:"#0e7490"},{c:"#f0abfc",b:"#2d0b2e",bd:"#86198f"},
+  {c:"#fb923c",b:"#2a1200",bd:"#9a3412"},{c:"#34d399",b:"#022c22",bd:"#065f46"},
+];
+function typeColor(idx) { return TYPE_COLORS[idx % TYPE_COLORS.length]; }
+
+const LANGS = {
+  en: {
+    subtitle:"Vocabulary Vault", title:"My Word Collection",
+    addLabel:"+ Add a new word", lWord:"Word", lMeaning:"Meaning / Note (optional)",
+    lWordType:"Word Type", lSection:"Learning Status",
+    lFilterSection:"Filter by Status", lFilterType:"Filter by Word Type",
+    customTypePlaceholder:"Custom type...", customTypeBtn:"+ Add",
+    addBtn:"Add Word →", all:"All", moveTo:"Move to:",
+    added:"Added", deleteConfirm:"Delete this word?",
+    empty:"No words here yet.\nAdd your first word above!",
+    footer:"💾 Everything saves automatically to your browser.\nYour words stay even after closing this page.\n🔒 Each person who opens this app sees only their own words.",
+    sections:["New Words","Already Learnt","Forgotten Words","Already Remember"],
+    saved:"✓ Saved", noType:"— No type",
+    navWords:"📚 Words", navFlash:"🃏 Flashcards",
+    fcTitle:"Flashcard Practice", fcSub:"Choose which section to practice:",
+    fcAllBtn:"⚡ All words", fcStart:"Start →",
+    fcTapHint:"Tap to reveal meaning", fcRevealHint:"",
+    fcKnow:"✓ I know it", fcForget:"✗ Don't know",
+    fcQuit:"← Back to setup",
+    fcDoneTitle:"Session complete!", fcDoneSub:"Words moved to Forgotten: {n}",
+    fcKnewLabel:"✓ Knew", fcForgotLabel:"✗ Forgot",
+    fcRestart:"Practice again", fcBack:"← Choose section",
+    fcCounter:"{i} / {n}",
+  },
+  ru: {
+    subtitle:"Хранилище слов", title:"Моя коллекция слов",
+    addLabel:"+ Добавить новое слово", lWord:"Слово", lMeaning:"Значение / Заметка (необязательно)",
+    lWordType:"Тип слова", lSection:"Статус изучения",
+    lFilterSection:"Фильтр по статусу", lFilterType:"Фильтр по типу слова",
+    customTypePlaceholder:"Свой тип...", customTypeBtn:"+ Добавить",
+    addBtn:"Добавить →", all:"Все", moveTo:"Переместить в:",
+    added:"Добавлено", deleteConfirm:"Удалить это слово?",
+    empty:"Здесь пока нет слов.\nДобавьте первое слово выше!",
+    footer:"💾 Всё сохраняется автоматически в браузере.\nСлова останутся даже после закрытия страницы.\n🔒 Каждый пользователь видит только свои слова.",
+    sections:["Новые слова","Уже изучено","Забытые слова","Уже помню"],
+    saved:"✓ Сохранено", noType:"— Тип не указан",
+    navWords:"📚 Слова", navFlash:"🃏 Карточки",
+    fcTitle:"Практика с карточками", fcSub:"Выберите раздел для практики:",
+    fcAllBtn:"⚡ Все слова", fcStart:"Начать →",
+    fcTapHint:"Нажмите, чтобы показать значение", fcRevealHint:"",
+    fcKnow:"✓ Знаю", fcForget:"✗ Не знаю",
+    fcQuit:"← Назад к настройке",
+    fcDoneTitle:"Сессия завершена!", fcDoneSub:"Слов перемещено в «Забытые»: {n}",
+    fcKnewLabel:"✓ Знал", fcForgotLabel:"✗ Забыл",
+    fcRestart:"Повторить", fcBack:"← Выбрать раздел",
+    fcCounter:"{i} / {n}",
+  },
+  tk: {
+    subtitle:"Söz hazynasy", title:"Meniň söz ýygyndym",
+    addLabel:"+ Täze söz goş", lWord:"Söz", lMeaning:"Manysy / Bellik (hökmany däl)",
+    lWordType:"Söz görnüşi", lSection:"Öwreniş derejesi",
+    lFilterSection:"Dereje boýunça süzgüç", lFilterType:"Söz görnüşi boýunça süzgüç",
+    customTypePlaceholder:"Öz görnüşiň...", customTypeBtn:"+ Goş",
+    addBtn:"Söz goş →", all:"Hemmesi", moveTo:"Geçir:",
+    added:"Goşuldy", deleteConfirm:"Bu sözi pozmaly?",
+    empty:"Heniz söz ýok.\nÝokarda ilkinji sözüňizi goşuň!",
+    footer:"💾 Hemme zat brauzerda awtomatik saklanýar.\nSözler sahypany ýapansoňam galýar.\n🔒 Her ulanyjy diňe öz sözlerini görýär.",
+    sections:["Täze sözler","Öwrenilen","Unudylan sözler","Ýadymda"],
+    saved:"✓ Saklandy", noType:"— Görnüş ýok",
+    navWords:"📚 Sözler", navFlash:"🃏 Kartalar",
+    fcTitle:"Karta bilen türgenleşik", fcSub:"Türgenleşmek üçin bölümi saýlaň:",
+    fcAllBtn:"⚡ Ähli sözler", fcStart:"Başla →",
+    fcTapHint:"Manysyny görmek üçin bas", fcRevealHint:"",
+    fcKnow:"✓ Bilýärin", fcForget:"✗ Bilemok",
+    fcQuit:"← Yzyma",
+    fcDoneTitle:"Seans tamamlandy!", fcDoneSub:"«Unudylan» bölüme geçirilen: {n}",
+    fcKnewLabel:"✓ Bildi", fcForgotLabel:"✗ Unutdy",
+    fcRestart:"Gaýtadan başla", fcBack:"← Bölüm saý",
+    fcCounter:"{i} / {n}",
+  }
+};
+
+/* ════════════════════════════════════════
+   STATE
+════════════════════════════════════════ */
+const STORAGE_KEY = "vocab_tracker_v3";
+let words = [];
+let selectedSection = "new";
+let selectedType = "";
+let customTypes = [];
+let activeSecFilter = "all";
+let activeTypeFilter = "all";
+let openMovePanel = null;
+let currentLang = localStorage.getItem("vocab_lang") || "en";
+
+// Flashcard state
+let fcSelectedSections = new Set();
+let fcDeck = [];
+let fcIndex = 0;
+let fcKnewCount = 0;
+let fcForgotIds = [];
+let fcRevealed = false;
+
+/* ════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════ */
+function L() { return LANGS[currentLang]; }
+function sLabel(idx) { return L().sections[idx]; }
+function getSection(id) { return SECTIONS.find(s => s.id === id); }
+function getSectionIdx(id) { return SECTIONS.findIndex(s => s.id === id); }
+function allTypes() { return [...BASE_TYPES[currentLang], ...customTypes]; }
+function escHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+/* ════════════════════════════════════════
+   STORAGE
+════════════════════════════════════════ */
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    words = d.words || [];
+    customTypes = d.customTypes || [];
+  } catch { words = []; customTypes = []; }
+}
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ words, customTypes }));
+  const t = document.getElementById("savedToast");
+  t.textContent = L().saved; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1500);
+}
+
+/* ════════════════════════════════════════
+   LANGUAGE
+════════════════════════════════════════ */
+function setLang(lang) {
+  currentLang = lang;
+  localStorage.setItem("vocab_lang", lang);
+  document.querySelectorAll(".lang-btn").forEach((b,i) => {
+    b.classList.toggle("active", ["en","ru","tk"][i] === lang);
+  });
+  render();
+  renderFlashSetup();
+}
+
+/* ════════════════════════════════════════
+   PAGE NAVIGATION
+════════════════════════════════════════ */
+function showPage(page) {
+  document.getElementById("pageWords").classList.toggle("active", page==="words");
+  document.getElementById("pageFlash").classList.toggle("active", page==="flashcards");
+  document.getElementById("navWords").classList.toggle("active", page==="words");
+  document.getElementById("navFlash").classList.toggle("active", page==="flashcards");
+  if (page==="flashcards") renderFlashSetup();
+}
+
+/* ════════════════════════════════════════
+   WORDS PAGE RENDER
+════════════════════════════════════════ */
+function renderHeader() {
+  const l = L();
+  document.getElementById("hSubtitle").textContent = l.subtitle;
+  document.getElementById("hTitle").textContent = l.title;
+  document.getElementById("addLabel").textContent = l.addLabel;
+  document.getElementById("lWord").textContent = l.lWord;
+  document.getElementById("lMeaning").textContent = l.lMeaning;
+  document.getElementById("lWordType").textContent = l.lWordType;
+  document.getElementById("lSection").textContent = l.lSection;
+  document.getElementById("lFilterSection").textContent = l.lFilterSection;
+  document.getElementById("lFilterType").textContent = l.lFilterType;
+  document.getElementById("wordInput").placeholder = l.lWord + "...";
+  document.getElementById("meaningInput").placeholder = l.lMeaning + "...";
+  document.getElementById("customTypeInput").placeholder = l.customTypePlaceholder;
+  document.getElementById("customTypeBtn").textContent = l.customTypeBtn;
+  document.getElementById("addBtn").textContent = l.addBtn;
+  document.getElementById("footer").innerHTML = l.footer.split("\n").join("<br>");
+  document.getElementById("navWords").textContent = l.navWords;
+  document.getElementById("navFlash").textContent = l.navFlash;
+}
+
+function renderStats() {
+  document.getElementById("stats").innerHTML = SECTIONS.map((s,i) => {
+    const c = words.filter(w => w.section === s.id).length;
+    return `<span class="stat-badge" style="background:${s.bg};border:1px solid ${s.border};color:${s.color}">${s.emoji} ${c} ${sLabel(i)}</span>`;
+  }).join("");
+}
+
+function renderTypeChips() {
+  const types = allTypes();
+  document.getElementById("typeChips").innerHTML = types.map((tp,i) => {
+    const col = typeColor(i); const on = selectedType === tp;
+    return `<span class="type-chip ${on?"selected":""}"
+      style="--tc:${col.c};--tb:${col.b};border-color:${on?col.c:'#334155'};background:${on?col.b:'transparent'};color:${on?col.c:'#64748b'}"
+      onclick="selectType('${escHtml(tp)}')">${escHtml(tp)}</span>`;
+  }).join("") +
+  `<span class="type-chip ${selectedType===''?"selected":""}"
+    style="--tc:#64748b;--tb:#1e293b;border-color:${selectedType===''?'#64748b':'#334155'};background:${selectedType===''?'#1e293b':'transparent'};color:${selectedType===''?'#94a3b8':'#64748b'}"
+    onclick="selectType('')">—</span>`;
+}
+function selectType(tp) { selectedType = tp; renderTypeChips(); }
+
+function addCustomType() {
+  const el = document.getElementById("customTypeInput");
+  const val = el.value.trim();
+  if (!val || allTypes().includes(val)) { el.focus(); return; }
+  customTypes.push(val);
+  selectedType = val;
+  el.value = "";
+  save(); renderTypeChips(); renderTypeTabs();
+}
+
+function renderSectionPicker() {
+  document.getElementById("sectionPicker").innerHTML = SECTIONS.map((s,i) => {
+    const on = selectedSection === s.id;
+    return `<button class="section-btn" onclick="selectSection('${s.id}')"
+      style="border-color:${on?s.color:s.border};background:${on?s.bg:'transparent'};color:${on?s.color:'#64748b'}">
+      ${s.emoji} ${sLabel(i)}</button>`;
+  }).join("");
+}
+function selectSection(id) { selectedSection = id; renderSectionPicker(); }
+
+function renderSectionTabs() {
+  const on = activeSecFilter;
+  let html = `<button class="filter-btn ${on==='all'?'active-sec':''}" onclick="setSecFilter('all')">${L().all} (${words.length})</button>`;
+  SECTIONS.forEach((s,i) => {
+    const c = words.filter(w => w.section === s.id).length;
+    html += `<button class="filter-btn ${on===s.id?'active-sec':''}" onclick="setSecFilter('${s.id}')"
+      style="${on===s.id?`border-color:${s.color};background:${s.bg};color:${s.color}`:''}">
+      ${s.emoji} ${sLabel(i)} (${c})</button>`;
+  });
+  document.getElementById("sectionTabs").innerHTML = html;
+}
+
+function renderTypeTabs() {
+  const usedTypes = [...new Set(words.map(w => w.wordType).filter(Boolean))];
+  const on = activeTypeFilter;
+  let html = `<button class="filter-btn ${on==='all'?'active-type':''}" onclick="setTypeFilter('all')">${L().all}</button>`;
+  const noneCount = words.filter(w => !w.wordType).length;
+  if (noneCount > 0) html += `<button class="filter-btn ${on==='__none__'?'active-type':''}" onclick="setTypeFilter('__none__')">— (${noneCount})</button>`;
+  usedTypes.forEach((tp,ri) => {
+    const gi = allTypes().indexOf(tp); const col = typeColor(gi>=0?gi:ri);
+    const c = words.filter(w => w.wordType === tp).length;
+    html += `<button class="filter-btn ${on===tp?'active-type':''}" onclick="setTypeFilter('${escHtml(tp)}')"
+      style="${on===tp?`border-color:${col.bd};background:${col.b};color:${col.c}`:''}">
+      ${escHtml(tp)} (${c})</button>`;
+  });
+  document.getElementById("typeTabs").innerHTML = html;
+}
+
+function setSecFilter(id) { activeSecFilter = id; openMovePanel = null; render(); }
+function setTypeFilter(t) { activeTypeFilter = t; openMovePanel = null; render(); }
+
+function getFiltered() {
+  return words.filter(w => {
+    const secOk = activeSecFilter === "all" || w.section === activeSecFilter;
+    let typeOk = true;
+    if (activeTypeFilter === "__none__") typeOk = !w.wordType;
+    else if (activeTypeFilter !== "all") typeOk = w.wordType === activeTypeFilter;
+    return secOk && typeOk;
+  });
+}
+
+function renderCountBar() {
+  const filtered = getFiltered(); const el = document.getElementById("countBar");
+  if (!filtered.length) { el.innerHTML = ""; return; }
+  if (activeSecFilter==="all" && activeTypeFilter==="all") {
+    el.innerHTML = SECTIONS.map((s,i) => {
+      const c = words.filter(w => w.section===s.id).length;
+      return c ? `<span class="count-pill" style="background:${s.bg};border-color:${s.border};color:${s.color}">
+        ${s.emoji} <span class="num">${c}</span> ${sLabel(i)}</span>` : "";
+    }).join("");
+  } else {
+    el.innerHTML = `<span class="count-pill" style="background:#1e1b4b;border-color:#3730a3;color:#a5b4fc">🔍 <span class="num">${filtered.length}</span></span>`;
+  }
+}
+
+function renderWordList() {
+  const el = document.getElementById("wordList");
+  const filtered = getFiltered();
+  if (!filtered.length) { el.innerHTML = `<div class="empty">${L().empty.replace("\n","<br>")}</div>`; return; }
+  el.innerHTML = filtered.map((w,idx) => {
+    const s = getSection(w.section), si = getSectionIdx(w.section);
+    const isOpen = openMovePanel === w.id;
+    const moveBtns = SECTIONS.filter(x => x.id!==w.section).map(x =>
+      `<button class="move-btn" onclick="moveWord(${w.id},'${x.id}')"
+        style="border-color:${x.border};background:${x.bg};color:${x.color}">
+        ${x.emoji} ${sLabel(getSectionIdx(x.id))}</button>`
+    ).join("");
+    let typeBadge = "";
+    if (w.wordType) {
+      const gi = allTypes().indexOf(w.wordType); const col = typeColor(gi>=0?gi:0);
+      typeBadge = `<span class="type-badge" style="background:${col.b};border-color:${col.bd};color:${col.c}">${escHtml(w.wordType)}</span>`;
+    }
+    return `
+    <div class="word-card" style="border-left-color:${s.color};border-color:${isOpen?s.color:'#1e293b'}">
+      <div class="word-header">
+        <div class="word-number">${idx+1})</div>
+        <div style="flex:1">
+          <div class="word-name">${escHtml(w.word)}</div>
+          <div class="badges">
+            <span class="word-badge" style="background:${s.bg};border-color:${s.border};color:${s.color}">${s.emoji} ${sLabel(si)}</span>
+            ${typeBadge}
+          </div>
+          ${w.meaning ? `<div class="word-meaning">${escHtml(w.meaning)}</div>` : ""}
+          <div class="word-date">${L().added} ${w.addedAt}</div>
+        </div>
+        <div class="word-actions">
+          <button class="icon-btn" onclick="toggleMove(${w.id})">↔</button>
+          <button class="icon-btn delete" onclick="deleteWord(${w.id})">✕</button>
+        </div>
+      </div>
+      <div class="move-panel ${isOpen?'open':''}">
+        <div class="move-label">${L().moveTo}</div>
+        <div class="move-options">${moveBtns}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+/* ════════════════════════════════════════
+   WORD ACTIONS
+════════════════════════════════════════ */
+function addWord() {
+  const wEl = document.getElementById("wordInput"), mEl = document.getElementById("meaningInput");
+  const word = wEl.value.trim(); if (!word) { wEl.focus(); return; }
+  words.unshift({ id: Date.now(), word, meaning: mEl.value.trim(), section: selectedSection, wordType: selectedType, addedAt: new Date().toLocaleDateString() });
+  wEl.value = ""; mEl.value = ""; save(); render();
+}
+function deleteWord(id) {
+  if (!confirm(L().deleteConfirm)) return;
+  words = words.filter(w => w.id!==id);
+  if (openMovePanel===id) openMovePanel = null;
+  save(); render();
+}
+function toggleMove(id) { openMovePanel = openMovePanel===id?null:id; renderWordList(); }
+function moveWord(id, toSection) {
+  words = words.map(w => w.id===id?{...w,section:toSection}:w);
+  openMovePanel = null; save(); render();
+}
+
+/* ════════════════════════════════════════
+   FLASHCARDS
+════════════════════════════════════════ */
+function renderFlashSetup() {
+  const l = L();
+  document.getElementById("fcSetup").style.display = "block";
+  document.getElementById("fcArena").style.display = "none";
+  document.getElementById("fcDone").style.display = "none";
+  document.getElementById("fcTitle").textContent = l.fcTitle;
+  document.getElementById("fcSub").textContent = l.fcSub;
+
+  const allBtn = document.getElementById("fcAllBtn");
+  allBtn.textContent = l.fcAllBtn + ` (${words.length})`;
+  allBtn.className = "fc-all-btn" + (fcSelectedSections.has("all") ? " selected" : "");
+
+  document.getElementById("fcSectionGrid").innerHTML = SECTIONS.map((s,i) => {
+    const count = words.filter(w => w.section === s.id).length;
+    const on = fcSelectedSections.has(s.id);
+    return `<button class="fc-sec-btn" onclick="toggleFcSection('${s.id}')"
+      style="border-color:${on?s.color:s.border};background:${on?s.bg:'transparent'};color:${on?s.color:'#64748b'}">
+      ${s.emoji} ${sLabel(i)}<span>${count} ${count===1?'word':'words'}</span>
+    </button>`;
+  }).join("");
+
+  const totalSelected = fcSelectedSections.has("all")
+    ? words.length
+    : words.filter(w => fcSelectedSections.has(w.section)).length;
+
+  const startBtn = document.getElementById("fcStartBtn");
+  startBtn.textContent = l.fcStart + (totalSelected > 0 ? ` (${totalSelected})` : "");
+  startBtn.disabled = totalSelected === 0;
+}
+
+function toggleFcSection(id) {
+  if (id === "all") {
+    if (fcSelectedSections.has("all")) { fcSelectedSections.clear(); }
+    else { fcSelectedSections.clear(); fcSelectedSections.add("all"); }
+  } else {
+    fcSelectedSections.delete("all");
+    if (fcSelectedSections.has(id)) fcSelectedSections.delete(id);
+    else fcSelectedSections.add(id);
+  }
+  renderFlashSetup();
+}
+
+function startFlashcards() {
+  let pool;
+  if (fcSelectedSections.has("all")) pool = [...words];
+  else pool = words.filter(w => fcSelectedSections.has(w.section));
+  if (!pool.length) return;
+
+  fcDeck = shuffle(pool);
+  fcIndex = 0; fcKnewCount = 0; fcForgotIds = []; fcRevealed = false;
+
+  document.getElementById("fcSetup").style.display = "none";
+  document.getElementById("fcDone").style.display = "none";
+  document.getElementById("fcArena").style.display = "block";
+  showCard();
+}
+
+function showCard() {
+  const l = L();
+  if (fcIndex >= fcDeck.length) { showFcDone(); return; }
+  const w = fcDeck[fcIndex];
+  fcRevealed = false;
+
+  // progress
+  const pct = (fcIndex / fcDeck.length) * 100;
+  document.getElementById("fcProgressFill").style.width = pct + "%";
+  document.getElementById("fcCounter").textContent =
+    l.fcCounter.replace("{i}", fcIndex+1).replace("{n}", fcDeck.length);
+
+  // word
+  document.getElementById("fcWord").textContent = w.word;
+
+  // type tag
+  const ttEl = document.getElementById("fcTypeTag");
+  if (w.wordType) { ttEl.textContent = w.wordType; ttEl.style.display = "inline-block"; }
+  else ttEl.style.display = "none";
+
+  // meaning
+  const mEl = document.getElementById("fcMeaningText");
+  mEl.textContent = w.meaning || "—";
+  const blurEl = document.getElementById("fcMeaningBlur");
+  blurEl.classList.remove("revealed");
+
+  document.getElementById("fcTapHint").textContent = l.fcTapHint;
+  document.getElementById("fcActions").classList.remove("show");
+  document.getElementById("fcBtnKnow").textContent = l.fcKnow;
+  document.getElementById("fcBtnForget").textContent = l.fcForget;
+  document.getElementById("fcQuitBtn").textContent = l.fcQuit;
+}
+
+function revealCard() {
+  if (fcRevealed) return;
+  fcRevealed = true;
+  document.getElementById("fcMeaningBlur").classList.add("revealed");
+  document.getElementById("fcTapHint").textContent = "";
+  document.getElementById("fcActions").classList.add("show");
+}
+
+function fcAnswer(knew) {
+  const w = fcDeck[fcIndex];
+  if (knew) {
+    fcKnewCount++;
+  } else {
+    fcForgotIds.push(w.id);
+    // move to "forgot" section
+    words = words.map(x => x.id===w.id ? {...x, section:"forgot"} : x);
+    save();
+  }
+  fcIndex++;
+  showCard();
+}
+
+function showFcDone() {
+  const l = L();
+  document.getElementById("fcArena").style.display = "none";
+  document.getElementById("fcDone").style.display = "block";
+
+  const total = fcDeck.length;
+  const forgot = fcForgotIds.length;
+  const knew = fcKnewCount;
+
+  document.getElementById("fcDoneEmoji").textContent = forgot === 0 ? "🎉" : knew > forgot ? "💪" : "📖";
+  document.getElementById("fcDoneTitle").textContent = l.fcDoneTitle;
+  document.getElementById("fcDoneSub").textContent = l.fcDoneSub.replace("{n}", forgot);
+  document.getElementById("fcDoneStats").innerHTML = `
+    <span class="fc-done-stat fc-done-know">${l.fcKnewLabel}: ${knew}</span>
+    <span class="fc-done-stat fc-done-forgot">${l.fcForgotLabel}: ${forgot}</span>`;
+  document.getElementById("fcRestartBtn").textContent = l.fcRestart;
+  document.getElementById("fcBackBtn").textContent = l.fcBack;
+
+  // refresh words page stats too
+  renderStats();
+}
+
+function fcRestart() {
+  startFlashcards();
+}
+function fcQuit() { fcBackToSetup(); }
+function fcBackToSetup() {
+  document.getElementById("fcArena").style.display = "none";
+  document.getElementById("fcDone").style.display = "none";
+  document.getElementById("fcSetup").style.display = "block";
+  renderFlashSetup();
+}
+
+/* ════════════════════════════════════════
+   MAIN RENDER
+════════════════════════════════════════ */
+function render() {
+  renderHeader(); renderStats(); renderSectionPicker();
+  renderTypeChips(); renderSectionTabs(); renderTypeTabs();
+  renderCountBar(); renderWordList();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("wordInput").addEventListener("keydown", e => { if(e.key==="Enter") addWord(); });
+  document.getElementById("meaningInput").addEventListener("keydown", e => { if(e.key==="Enter") addWord(); });
+  document.getElementById("customTypeInput").addEventListener("keydown", e => { if(e.key==="Enter") addCustomType(); });
+  document.querySelectorAll(".lang-btn").forEach((b,i) => {
+    b.classList.toggle("active", ["en","ru","tk"][i] === currentLang);
+  });
+  load(); render();
+});
+</script>
+</body>
+</html>
